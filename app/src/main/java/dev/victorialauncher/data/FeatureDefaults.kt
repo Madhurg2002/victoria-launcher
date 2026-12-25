@@ -10,27 +10,29 @@ import dev.victorialauncher.ui.theme.ThemePreset
  * The first group are the features added on top of upstream, all off so the app behaves as
  * upstream until they are turned on. The second are upstream settings at upstream's defaults.
  * A fork can change either here.
+ *
+ * Vica: the features turned on below are the ones this fork uses; everything else stays as upstream.
  */
 object FeatureDefaults {
     // Features added on top of upstream.
 
     /** "Tags" */
-    const val TAGS_ENABLED = false
+    const val TAGS_ENABLED = true
 
     /** "Tag rows in the A-Z list" */
-    const val TAG_ROWS_ENABLED = false
+    const val TAG_ROWS_ENABLED = true
 
     /** "Tag suggestions" */
-    const val TAG_SUGGESTIONS_ENABLED = false
+    const val TAG_SUGGESTIONS_ENABLED = true
 
     /** "Search without the list" */
-    const val SEARCH_BOX_ONLY = false
+    const val SEARCH_BOX_ONLY = true
 
     /** "Voice and song search buttons" */
-    const val VOICE_SONG_BUTTONS = false
+    const val VOICE_SONG_BUTTONS = true
 
     /** "Recent apps in search" */
-    const val RECENTS_IN_SEARCH = false
+    const val RECENTS_IN_SEARCH = true
 
     /** "Opened anywhere" or "Opened from the launcher", under "Recent apps in search" */
     val RECENTS_IN_SEARCH_SOURCE = RecentAppsSource.ANYWHERE
@@ -42,22 +44,22 @@ object FeatureDefaults {
     const val DOTS_MODE = false
 
     /** "Notifications", in the long-press app menu */
-    const val POPUP_SHOW_NOTIFICATIONS = false
+    const val POPUP_SHOW_NOTIFICATIONS = true
 
     /** "Reply and notification actions", in the long-press app menu */
-    const val POPUP_SHOW_ACTIONS = false
+    const val POPUP_SHOW_ACTIONS = true
 
     /** "Notification digest" */
     const val NOTIFICATION_DIGEST = false
 
     /** "Reply from notification text" */
-    const val NOTIFICATION_LINE_REPLY = false
+    const val NOTIFICATION_LINE_REPLY = true
 
     /** "Now Playing only while playing" */
-    const val NOW_PLAYING_ONLY_LIVE = false
+    const val NOW_PLAYING_ONLY_LIVE = true
 
     /** "Swipe a folder for its apps" */
-    const val FOLDER_SWIPE_MENU = false
+    const val FOLDER_SWIPE_MENU = true
 
     /** "Swipe actions for favorites" */
     const val FAVORITE_SWIPE_ACTIONS = false
@@ -69,7 +71,7 @@ object FeatureDefaults {
     const val SUGGESTED_APPS = false
 
     /** "Music suggestions" */
-    const val MUSIC_SUGGEST_ENABLED = false
+    const val MUSIC_SUGGEST_ENABLED = true
 
     /** "Usage breaker" */
     const val USAGE_BREAKER_ENABLED = false
@@ -86,17 +88,17 @@ object FeatureDefaults {
     // Upstream settings, at upstream's defaults.
 
     /** "Release to open" */
-    const val RELEASE_TO_LAUNCH = false
+    const val RELEASE_TO_LAUNCH = true
 
     /** "Show Now Playing widget" */
-    const val NOW_PLAYING_ENABLED = false
+    const val NOW_PLAYING_ENABLED = true
 
     /** "Swipe up" set to the app list, while no other swipe up has been chosen */
-    const val SWIPE_UP_OPENS_LIST = false
+    const val SWIPE_UP_OPENS_LIST = true
 
     /** "Swipe up opens the search" */
-    const val SWIPE_UP_OPENS_SEARCH = false
+    const val SWIPE_UP_OPENS_SEARCH = true
 
     /** "Search bar" */
-    const val APPLIST_SEARCH_ENABLED = false
+    const val APPLIST_SEARCH_ENABLED = true
 }
