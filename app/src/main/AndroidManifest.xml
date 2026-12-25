@@ -103,7 +103,7 @@
         <service
             android:name=".service.VictoriaAccessibilityService"
             android:exported="true"
-            android:label="Victoria Launcher gestures"
+            android:label="Vica Launcher gestures"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>
                 <action android:name="android.accessibilityservice.AccessibilityService" />
@@ -136,7 +136,7 @@
             android:exported="true"
             tools:ignore="ExportedReceiver">
             <intent-filter>
-                <action android:name="dev.victorialauncher.SET_SWITCH" />
+                <action android:name="dev.madhur.vica.SET_SWITCH" />
             </intent-filter>
         </receiver>
 
@@ -167,7 +167,7 @@
         <service
             android:name=".media.NowPlayingListenerService"
             android:exported="true"
-            android:label="Victoria Launcher Now Playing"
+            android:label="Vica Launcher Now Playing"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter>
                 <action android:name="android.service.notification.NotificationListenerService" />

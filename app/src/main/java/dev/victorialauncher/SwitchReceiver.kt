@@ -32,7 +32,7 @@ class SwitchReceiver : BroadcastReceiver() {
     }
 
     companion object {
-        const val ACTION_SET_SWITCH = "dev.victorialauncher.SET_SWITCH"
+        const val ACTION_SET_SWITCH = "dev.madhur.vica.SET_SWITCH"
         const val EXTRA_NAME = "name"
         const val EXTRA_STATE = "state"
         const val EXTRA_KEY = "key"

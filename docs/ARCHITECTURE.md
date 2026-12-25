@@ -1,6 +1,6 @@
 # Architecture
 
-Victoria Launcher is a single-module Android home-screen launcher: Kotlin, Jetpack
+Vica Launcher is a personal fork of Victoria Launcher, and a single-module Android home-screen launcher: Kotlin, Jetpack
 Compose, `minSdk 26`, `compileSdk`/`targetSdk 35`. No network permission, no
 analytics, no ads, no accounts.
 
