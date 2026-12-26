@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">Victoria Launcher</string>
     <string name="accessibility_description">Lets the swipe-down gesture open the notification shade. Victoria Launcher does not read or act on screen content.</string>
 
@@ -269,6 +269,16 @@
     <string name="text_color_pick">Pick a color</string>
     <string name="settings_swipe_shortcuts">Swipe an app for its shortcuts</string>
     <string name="settings_swipe_shortcuts_detail">Swipe a favorite or a row in the app list. Apps that publish none do nothing</string>
+    <string name="settings_favorite_swipe" tools:ignore="MissingTranslation">Swipe actions for favorites</string>
+    <string name="settings_favorite_swipe_detail" tools:ignore="MissingTranslation">Long-press a favorite to choose what swiping it does, in the app shortcuts direction</string>
+    <string name="action_swipe_action" tools:ignore="MissingTranslation">Swipe action…</string>
+    <string name="swipe_action_title" tools:ignore="MissingTranslation">Swipe action</string>
+    <string name="swipe_action_popup" tools:ignore="MissingTranslation">Show the popup</string>
+    <string name="swipe_action_other_app" tools:ignore="MissingTranslation">Open another app…</string>
+    <string name="swipe_action_open" tools:ignore="MissingTranslation">Open %1$s</string>
+    <string name="swipe_action_missing" tools:ignore="MissingTranslation">Action missing, shows the popup</string>
+    <string name="swipe_action_off" tools:ignore="MissingTranslation">Off: app swiping is turned off in Settings</string>
+    <string name="swipe_action_no_shortcuts" tools:ignore="MissingTranslation">No shortcuts available for this app</string>
     <string name="shortcut_swipe_off">Off</string>
     <string name="shortcut_swipe_right">Swipe right</string>
     <string name="shortcut_swipe_left">Swipe left</string>

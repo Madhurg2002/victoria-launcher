@@ -79,6 +79,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.collectAsState
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import android.content.Context
 import android.widget.Toast
@@ -113,6 +114,7 @@ import dev.victorialauncher.data.FavoritesSource
 import dev.victorialauncher.data.ShortcutSwipe
 import dev.victorialauncher.data.HomeAlignment
 import dev.victorialauncher.data.IconSide
+import dev.victorialauncher.data.Prefs
 import dev.victorialauncher.data.QuickLaunchSlot
 import dev.victorialauncher.data.IconPackRepository
 import dev.victorialauncher.data.TextColorMode
@@ -943,6 +945,11 @@ fun SettingsScreen(
         SettingsEntry(SettingsSection.GESTURES, stringResource(R.string.settings_swipe_shortcuts), "swipe shortcuts") {
             ShortcutSwipeRow(shortcutSwipe, onSetShortcutSwipe)
         },
+        SettingsEntry(
+            SettingsSection.GESTURES, stringResource(R.string.settings_favorite_swipe), "swipe favorite action shortcut app gesture",
+        ) {
+            PrefSwitchRow(R.string.settings_favorite_swipe, R.string.settings_favorite_swipe_detail, false, { favoriteSwipeActions }, { setFavoriteSwipeActions(it) })
+        },
         SettingsEntry(SettingsSection.GESTURES, stringResource(R.string.settings_quick_launch_left), "swipe launch") {
             QuickLaunchRow(
                 label = stringResource(R.string.settings_quick_launch_left),
@@ -1470,6 +1477,26 @@ private fun ExternalSwitchesRow(onCopy: (String) -> Unit) {
             }
         }
     }
+}
+
+/** A switch that reads and writes its own setting, so it need not be threaded through the screen. */
+@Composable
+private fun PrefSwitchRow(
+    @StringRes label: Int,
+    @StringRes detail: Int,
+    initial: Boolean,
+    value: Prefs.() -> Flow<Boolean>,
+    set: suspend Prefs.(Boolean) -> Unit,
+) {
+    val prefs = (LocalContext.current.applicationContext as VictoriaApp).prefs
+    val scope = rememberCoroutineScope()
+    val on by prefs.value().collectAsState(initial = initial)
+    SwitchRowWithDetail(
+        label = stringResource(label),
+        detail = stringResource(detail),
+        checked = on,
+        onCheckedChange = { v -> scope.launch { prefs.set(v) } },
+    )
 }
 
 @Composable

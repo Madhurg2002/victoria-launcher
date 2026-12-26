@@ -272,6 +272,8 @@ class Prefs(private val context: Context) {
         val CORNER_BUTTON_KEY = stringPreferencesKey("corner_button_key")
         val AUTO_KEYBOARD = booleanPreferencesKey("auto_keyboard")
         val LAST_LETTER_TO_LINE = booleanPreferencesKey("last_letter_to_line")
+        val FAVORITE_SWIPE_ACTIONS = booleanPreferencesKey("favorite_swipe_actions")
+        val FAVORITE_SWIPES = stringPreferencesKey(PREF_FAVORITE_SWIPES)
         val FAVORITES_EVER_SET = booleanPreferencesKey("favorites_ever_set")
         val EDGE_ZONE_BAND_ONLY = booleanPreferencesKey("edge_zone_band_only")
         val HOLD_SCROLL = booleanPreferencesKey("hold_scroll")
@@ -952,6 +954,27 @@ class Prefs(private val context: Context) {
     val swipeUpOpensSearch: Flow<Boolean> =
         data.map { it[Keys.SWIPE_UP_OPENS_SEARCH] ?: false }.distinctUntilChanged()
 
+    /** Whether a favorite can be given a swipe action of its own. */
+    val favoriteSwipeActions: Flow<Boolean> =
+        data.map { it[Keys.FAVORITE_SWIPE_ACTIONS] ?: false }.distinctUntilChanged()
+
+    /** Favorites whose swipe does something of its own, app key to [SwipeAction.encode]. */
+    val favoriteSwipes: Flow<Map<String, String>> =
+        data.map { jsonToMap(it[Keys.FAVORITE_SWIPES]) }.distinctUntilChanged()
+
+    suspend fun setFavoriteSwipeActions(v: Boolean) {
+        context.dataStore.edit { it[Keys.FAVORITE_SWIPE_ACTIONS] = v }
+    }
+
+    /** A null [action] puts the popup back. */
+    suspend fun setFavoriteSwipe(componentKey: String, action: SwipeAction?) {
+        context.dataStore.edit { pref ->
+            val map = jsonToMap(pref[Keys.FAVORITE_SWIPES]).toMutableMap()
+            if (action == null) map.remove(componentKey) else map[componentKey] = action.encode()
+            pref[Keys.FAVORITE_SWIPES] = mapToJson(map)
+        }
+    }
+
     /**
      * Whether the private space's apps get a section of their own below the alphabet.
      *
@@ -1195,6 +1218,10 @@ class Prefs(private val context: Context) {
             val counts = jsonToMap(pref[Keys.LAUNCH_COUNTS])
             if (componentKey in counts) pref[Keys.LAUNCH_COUNTS] = mapToJson(counts - componentKey)
 
+            val swipes = jsonToMap(pref[Keys.FAVORITE_SWIPES])
+            val keptSwipes = forgetSwipeActions(swipes, componentKey)
+            if (keptSwipes.size != swipes.size) pref[Keys.FAVORITE_SWIPES] = mapToJson(keptSwipes)
+
             // A quick-launch slot that still points at this key would otherwise swipe to
             // nothing once the row is gone for good.
             if (pref[Keys.CORNER_BUTTON_KEY] == componentKey) pref.remove(Keys.CORNER_BUTTON_KEY)
@@ -1222,9 +1249,10 @@ class Prefs(private val context: Context) {
             val homeIcons = jsonToMap(pref[Keys.HOME_ICON_OVERRIDES])
             val hidden = pref[Keys.HIDDEN_APPS] ?: emptySet()
             val counts = jsonToMap(pref[Keys.LAUNCH_COUNTS])
+            val swipes = jsonToMap(pref[Keys.FAVORITE_SWIPES])
             val slots = listOf(Keys.CORNER_BUTTON_KEY, Keys.QUICK_LAUNCH_LEFT, Keys.QUICK_LAUNCH_RIGHT, Keys.SWIPE_UP_ACTION, Keys.SWIPE_DOWN_ACTION)
             val stored = favorites + folders.flatMap { it.apps } + names.keys + nicknames.keys + rules.keys + icons.keys + homeIcons.keys + hidden +
-                counts.keys + slots.mapNotNull { pref[it] }
+                counts.keys + swipeActionKeys(swipes) + slots.mapNotNull { pref[it] }
             val moves = EntryKeys.movedActivities(stored.toSet(), current)
             if (moves.isEmpty()) return@edit
             fun moved(key: String) = moves[key] ?: key
@@ -1241,6 +1269,7 @@ class Prefs(private val context: Context) {
             pref[Keys.HOME_ICON_OVERRIDES] = mapToJson(homeIcons.toMutableMap().apply { follow() })
             pref[Keys.HIDDEN_APPS] = hidden.map(::moved).toSet()
             pref[Keys.LAUNCH_COUNTS] = mapToJson(counts.toMutableMap().apply { follow() })
+            pref[Keys.FAVORITE_SWIPES] = mapToJson(followSwipeActions(swipes, moves))
             slots.forEach { slot -> pref[slot]?.let { pref[slot] = moved(it) } }
         }
     }

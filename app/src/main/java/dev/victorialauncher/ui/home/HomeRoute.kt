@@ -89,6 +89,8 @@ import dev.victorialauncher.media.NotificationCountBus
 import dev.victorialauncher.media.conversationKey
 import dev.victorialauncher.media.isListenerEnabled
 import dev.victorialauncher.data.EntryKeys
+import dev.victorialauncher.ui.common.LocalFavoriteSwipes
+import dev.victorialauncher.ui.common.rememberFavoriteSwipes
 import dev.victorialauncher.service.SystemUi
 import dev.victorialauncher.service.VictoriaAccessibilityService
 import dev.victorialauncher.ui.applist.AppListModel
@@ -773,7 +775,8 @@ fun HomeRoute(
             val homeIconConfig = remember(iconConfig, homeIconOverrides) {
                 if (homeIconOverrides.isEmpty()) iconConfig else iconConfig.copy(overrides = iconConfig.overrides + homeIconOverrides)
             }
-            CompositionLocalProvider(LocalIconConfig provides homeIconConfig) {
+            val favoriteSwipes = rememberFavoriteSwipes(appsByKey, hiddenApps, nameOverrides) { launchEntry(it) }
+            CompositionLocalProvider(LocalIconConfig provides homeIconConfig, LocalFavoriteSwipes provides favoriteSwipes) {
                 HomeScreen(
                     stripInsetSide = if (!stripAlwaysVisible) null else stripSide,
                     edgeZoneSide = settings.edgeSide,
