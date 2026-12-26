@@ -160,6 +160,8 @@ class Prefs(private val context: Context) {
         val HIDDEN_APPS = stringSetPreferencesKey(PREF_HIDDEN_APPS)
         val FREQUENT_EXCLUDED = stringSetPreferencesKey(PREF_FREQUENT_EXCLUDED)
         val FREQUENT_PINNED = stringSetPreferencesKey(PREF_FREQUENT_PINNED)
+        val MUSIC_SUGGEST_ENABLED = booleanPreferencesKey("music_suggest_enabled")
+        val MUSIC_APPS = stringSetPreferencesKey(PREF_MUSIC_APPS)
         val FAVORITES = stringPreferencesKey(PREF_FAVORITES)
         val FOLDERS = stringPreferencesKey(PREF_FOLDERS)
         val NAME_OVERRIDES = stringPreferencesKey(PREF_NAME_OVERRIDES)
@@ -952,6 +954,14 @@ class Prefs(private val context: Context) {
     val swipeUpOpensSearch: Flow<Boolean> =
         data.map { it[Keys.SWIPE_UP_OPENS_SEARCH] ?: false }.distinctUntilChanged()
 
+    /** Surface chosen music apps at the top of the favorites while headphones are connected. */
+    val musicSuggestEnabled: Flow<Boolean> =
+        data.map { it[Keys.MUSIC_SUGGEST_ENABLED] ?: false }.distinctUntilChanged()
+
+    /** App keys of the music apps to surface when audio connects. */
+    val musicApps: Flow<Set<String>> =
+        data.map { it[Keys.MUSIC_APPS] ?: emptySet() }.distinctUntilChanged()
+
     /**
      * Whether the private space's apps get a section of their own below the alphabet.
      *
@@ -1222,9 +1232,10 @@ class Prefs(private val context: Context) {
             val homeIcons = jsonToMap(pref[Keys.HOME_ICON_OVERRIDES])
             val hidden = pref[Keys.HIDDEN_APPS] ?: emptySet()
             val counts = jsonToMap(pref[Keys.LAUNCH_COUNTS])
+            val music = pref[Keys.MUSIC_APPS] ?: emptySet()
             val slots = listOf(Keys.CORNER_BUTTON_KEY, Keys.QUICK_LAUNCH_LEFT, Keys.QUICK_LAUNCH_RIGHT, Keys.SWIPE_UP_ACTION, Keys.SWIPE_DOWN_ACTION)
             val stored = favorites + folders.flatMap { it.apps } + names.keys + nicknames.keys + rules.keys + icons.keys + homeIcons.keys + hidden +
-                counts.keys + slots.mapNotNull { pref[it] }
+                counts.keys + music + slots.mapNotNull { pref[it] }
             val moves = EntryKeys.movedActivities(stored.toSet(), current)
             if (moves.isEmpty()) return@edit
             fun moved(key: String) = moves[key] ?: key
@@ -1241,6 +1252,7 @@ class Prefs(private val context: Context) {
             pref[Keys.HOME_ICON_OVERRIDES] = mapToJson(homeIcons.toMutableMap().apply { follow() })
             pref[Keys.HIDDEN_APPS] = hidden.map(::moved).toSet()
             pref[Keys.LAUNCH_COUNTS] = mapToJson(counts.toMutableMap().apply { follow() })
+            pref[Keys.MUSIC_APPS] = music.map(::moved).toSet()
             slots.forEach { slot -> pref[slot]?.let { pref[slot] = moved(it) } }
         }
     }
@@ -1784,6 +1796,19 @@ class Prefs(private val context: Context) {
 
     suspend fun setSwipeUpOpensSearch(v: Boolean) {
         context.dataStore.edit { it[Keys.SWIPE_UP_OPENS_SEARCH] = v }
+    }
+
+    suspend fun setMusicSuggestEnabled(v: Boolean) {
+        context.dataStore.edit { it[Keys.MUSIC_SUGGEST_ENABLED] = v }
+    }
+
+    // Read and written inside one edit: a set built from what the screen last collected loses
+    // the first of two quick ticks.
+    suspend fun toggleMusicApp(appKey: String) {
+        context.dataStore.edit { pref ->
+            val current = pref[Keys.MUSIC_APPS] ?: emptySet()
+            pref[Keys.MUSIC_APPS] = if (appKey in current) current - appKey else current + appKey
+        }
     }
 
     /**

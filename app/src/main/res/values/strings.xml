@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">Victoria Launcher</string>
     <string name="accessibility_description">Lets the swipe-down gesture open the notification shade. Victoria Launcher does not read or act on screen content.</string>
 
@@ -246,6 +246,12 @@
     <string name="settings_frequent_excluded_none">No apps kept out</string>
     <string name="frequent_excluded_count">Kept out (%1$d)</string>
     <string name="frequent_excluded_add">Keep an app out</string>
+    <string name="settings_music_suggest" tools:ignore="MissingTranslation">Music suggestions</string>
+    <string name="settings_music_suggest_detail" tools:ignore="MissingTranslation">Show chosen music apps at the top of favorites while headphones are connected</string>
+    <string name="settings_music_apps" tools:ignore="MissingTranslation">Music apps</string>
+    <string name="settings_usage_choose" tools:ignore="MissingTranslation">Choose</string>
+    <string name="settings_usage_done" tools:ignore="MissingTranslation">Done</string>
+    <string name="settings_usage_loading" tools:ignore="MissingTranslation">Loading apps…</string>
     <string name="settings_hidden_apps">Hidden apps</string>
     <string name="hidden_count">%1$d hidden from the app list</string>
     <string name="hidden_add_apps">Everything else</string>

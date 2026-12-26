@@ -208,6 +208,7 @@ private fun buildHomeItems(
     showWidgetSlot: Boolean,
     showNowPlaying: Boolean,
     loneIds: Set<Int>,
+    suggested: List<FavoriteEntry.App>,
 ): List<HomeItem> = HomeLayout.interleave(
     favorites.map { entry ->
         when (entry) {
@@ -216,6 +217,7 @@ private fun buildHomeItems(
         }
     },
     layout,
+    suggested = suggested.map { HomeItem.Favorite(it.app) },
 ) { token ->
     when (token) {
         HomeLayout.WIDGETS -> HomeItem.Widget.takeIf { showWidgetSlot }
@@ -257,6 +259,8 @@ fun HomeScreen(
     /** Whether a sideways swipe on a row offers its app's shortcuts. */
     shortcutSwipe: ShortcutSwipe,
     favorites: List<FavoriteEntry>,
+    /** Rows offered above the favorites without being among them, so there is nothing to remove. */
+    suggested: List<FavoriteEntry.App> = emptyList(),
     nameOverrides: Map<String, String>,
     iconSizeDp: Int,
     labelSizeSp: Int,
@@ -460,9 +464,10 @@ fun HomeScreen(
     val itemHeights = remember { HashMap<String, Int>() }
     val itemTops = remember { HashMap<String, Float>() }
 
-    val homeItems = remember(favorites, layout, showWidgetSlot, showNowPlaying, loneIds) {
-        buildHomeItems(favorites, layout, showWidgetSlot, showNowPlaying, loneIds)
+    val homeItems = remember(favorites, suggested, layout, showWidgetSlot, showNowPlaying, loneIds) {
+        buildHomeItems(favorites, layout, showWidgetSlot, showNowPlaying, loneIds, suggested)
     }
+    val suggestedKeys = remember(suggested) { suggested.mapTo(HashSet()) { it.app.key } }
     val displayItems = dragOrder ?: homeItems
     // Read by the drag handles rather than captured by them. A handle's pointerInput is keyed
     // on its index and the list's size, so a reorder — same size, new order — never restarts
@@ -1317,12 +1322,16 @@ fun HomeScreen(
                             onEditLayout = { menuForKey = null; onEditModeChange(true) },
                             onAppInfo = { menuForKey = null; onAppInfo(item.app) },
                             onUnpin = { menuForKey = null; onUnpinShortcut(item.app) },
-                            onRemove = { menuForKey = null; onRemoveFavorite(item.app) },
+                            onRemove = if (item.app.key in suggestedKeys) {
+                                null
+                            } else {
+                                { menuForKey = null; onRemoveFavorite(item.app) }
+                            },
                             onKeep = onKeepFavorite?.takeIf { item.app.key !in keptFavorites }
                                 ?.let { keep -> { menuForKey = null; keep(item.app) } },
                             onEditIconName = { menuForKey = null; renameDialogFor = item.app },
                             onOpenSettings = { menuForKey = null; onOpenSettings() },
-                            onShowOnlyWhen = onShowOnlyWhen?.let { show ->
+                            onShowOnlyWhen = onShowOnlyWhen?.takeIf { item.app.key !in suggestedKeys }?.let { show ->
                                 { menuForKey = null; show(FavoriteEntry.App(item.app)) }
                             },
                         )
@@ -1546,7 +1555,7 @@ private fun FavoriteRow(
     onEditLayout: () -> Unit,
     onAppInfo: () -> Unit,
     onUnpin: () -> Unit,
-    onRemove: () -> Unit,
+    onRemove: (() -> Unit)?,
     onEditIconName: () -> Unit,
     onOpenSettings: () -> Unit,
     onKeep: (() -> Unit)? = null,
@@ -1678,11 +1687,13 @@ private fun FavoriteRow(
                     onClick = show,
                 )
             }
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.action_remove)) },
-                leadingIcon = { Icon(Icons.Filled.Delete, contentDescription = null) },
-                onClick = onRemove,
-            )
+            if (onRemove != null) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.action_remove)) },
+                    leadingIcon = { Icon(Icons.Filled.Delete, contentDescription = null) },
+                    onClick = onRemove,
+                )
+            }
             HorizontalDivider()
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.action_edit_icon_and_name)) },

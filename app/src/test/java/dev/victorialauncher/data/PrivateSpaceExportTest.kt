@@ -48,6 +48,13 @@ class PrivateSpaceExportTest {
         assertSame(raw, stripPrivateSpaceFromExport("favorites_order", raw, strip))
     }
 
+    // --- music_apps (string set) -----------------------------------------------------------
+
+    @Test
+    fun `a private music app is removed from the chosen set`() {
+        assertEquals(setOf(a), stripPrivateSpaceFromExport("music_apps", setOf(a, bPrivate), strip))
+    }
+
     // --- hidden_apps (a string set) ----------------------------------------------------------
 
     @Test

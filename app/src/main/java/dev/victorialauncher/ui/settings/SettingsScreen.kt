@@ -65,6 +65,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextButton
 import dev.victorialauncher.ui.theme.fontFamilyOf
@@ -80,6 +81,8 @@ import android.content.ClipboardManager
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.collectAsState
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import android.content.Context
 import android.widget.Toast
 import androidx.compose.ui.platform.LocalContext
@@ -98,6 +101,7 @@ import dev.victorialauncher.BuildConfig
 import dev.victorialauncher.VictoriaApp
 import dev.victorialauncher.data.AppFont
 import dev.victorialauncher.data.AppInfo
+import dev.victorialauncher.data.EntryKind
 import dev.victorialauncher.data.AzStripVisibility
 import dev.victorialauncher.data.IconShape
 import dev.victorialauncher.data.EdgeSide
@@ -419,6 +423,9 @@ fun SettingsScreen(
         },
         SettingsEntry(SettingsSection.APPEARANCE, stringResource(R.string.settings_icons_app_list), "icons") {
             SwitchRow(stringResource(R.string.settings_icons_app_list), showAppIcons, onSetShowAppIcons)
+        },
+        SettingsEntry(SettingsSection.APPS, stringResource(R.string.settings_music_suggest), "music headphones bluetooth wired audio suggest") {
+            MusicSuggestSection()
         },
         SettingsEntry(SettingsSection.APPEARANCE, stringResource(R.string.settings_icon_size), "size") {
             SliderRow(
@@ -1469,6 +1476,108 @@ private fun ExternalSwitchesRow(onCopy: (String) -> Unit) {
                 )
             }
         }
+    }
+}
+
+/** Apps checked off against a caller's own set of app keys, one row per profile's copy. */
+@Composable
+private fun CheckableAppPicker(
+    title: String,
+    isChecked: (AppInfo) -> Boolean,
+    onAppClick: (AppInfo) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val context = LocalContext.current
+    val app = context.applicationContext as VictoriaApp
+    val markWorkApps by app.prefs.markWorkApps.collectAsState(initial = true)
+    val workSuffix = stringResource(R.string.app_work_suffix)
+    var apps by remember { mutableStateOf<List<AppInfo>?>(null) }
+    LaunchedEffect(Unit) {
+        apps = withContext(Dispatchers.IO) {
+            app.appRepository.queryAllApps()
+                .filter { it.kind == EntryKind.APP }
+                .distinctBy { it.key }
+                .sortedBy { it.label.lowercase() }
+        }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.settings_usage_done)) }
+        },
+        title = { Text(title) },
+        text = {
+            val list = apps
+            if (list == null) {
+                Text(stringResource(R.string.settings_usage_loading))
+            } else {
+                LazyColumn(modifier = Modifier.height(360.dp)) {
+                    items(list, key = { it.key }) { item ->
+                        val checked = isChecked(item)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onAppClick(item) }
+                                .padding(vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Checkbox(checked = checked, onCheckedChange = { onAppClick(item) })
+                            Text(
+                                if (markWorkApps && item.work) item.label + workSuffix else item.label,
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.padding(start = 8.dp),
+                            )
+                        }
+                    }
+                }
+            }
+        },
+    )
+}
+
+/** The music apps surfaced at the top of the favorites while headphones are connected. */
+@Composable
+private fun MusicSuggestSection() {
+    val context = LocalContext.current
+    val app = context.applicationContext as VictoriaApp
+    val enabled by app.prefs.musicSuggestEnabled.collectAsState(initial = false)
+    val chosen by app.prefs.musicApps.collectAsState(initial = emptySet())
+    val scope = rememberCoroutineScope()
+    var picking by remember { mutableStateOf(false) }
+    Column {
+        SwitchRowWithDetail(
+            stringResource(R.string.settings_music_suggest),
+            stringResource(R.string.settings_music_suggest_detail),
+            enabled,
+            { on -> scope.launch { app.prefs.setMusicSuggestEnabled(on) } },
+        )
+        if (enabled) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { picking = true }
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    stringResource(R.string.settings_music_apps) + " (${chosen.size})",
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    stringResource(R.string.settings_usage_choose),
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+        }
+    }
+    if (picking) {
+        CheckableAppPicker(
+            title = stringResource(R.string.settings_music_apps),
+            isChecked = { it.key in chosen },
+            onAppClick = { item -> scope.launch { app.prefs.toggleMusicApp(item.key) } },
+            onDismiss = { picking = false },
+        )
     }
 }
 
