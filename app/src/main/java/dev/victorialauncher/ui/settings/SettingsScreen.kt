@@ -325,6 +325,7 @@ fun SettingsScreen(
     // limit.
     val app = context.applicationContext as VictoriaApp
     val scope = rememberCoroutineScope()
+    val searchBoxOnly by app.prefs.searchBoxOnly.collectAsState(initial = false)
     val stripMirror by app.prefs.stripMirror.collectAsState(initial = false)
     val clipboard = remember(context) {
         context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
@@ -725,6 +726,17 @@ fun SettingsScreen(
                 label = stringResource(R.string.settings_swipe_up_search),
                 detail = stringResource(R.string.settings_swipe_up_search_detail),
                 checked = swipeUpOpensSearch, onCheckedChange = onSetSwipeUpOpensSearch,
+            )
+        },
+        SettingsEntry(
+            SettingsSection.APP_LIST, stringResource(R.string.settings_search_box_only), "swipe up search button direct",
+            visible = appListSearch,
+        ) {
+            SwitchRowWithDetail(
+                label = stringResource(R.string.settings_search_box_only),
+                detail = stringResource(R.string.settings_search_box_only_detail),
+                checked = searchBoxOnly,
+                onCheckedChange = { scope.launch { app.prefs.setSearchBoxOnly(it) } },
             )
         },
         SettingsEntry(SettingsSection.APP_LIST, stringResource(R.string.settings_stay_private_unlock), "private space unlock stay list") {

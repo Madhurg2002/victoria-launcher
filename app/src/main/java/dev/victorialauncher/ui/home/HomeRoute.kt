@@ -30,6 +30,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -471,6 +472,13 @@ fun HomeRoute(
     // Bumped to ask the list for the cursor, for the openings that are a search rather than
     // a look — the corner button set to it. A count because the same request can come twice.
     var searchFocusTick by remember { mutableIntStateOf(0) }
+    // Set when the overlay should be just the search box until something is typed.
+    var directSearch by remember { mutableStateOf(false) }
+    // Distance pulled during a swipe that goes straight to search rather than dragging the list.
+    var swipeUpPull by remember { mutableFloatStateOf(0f) }
+    val searchBoxOnly by app.prefs.searchBoxOnly.collectAsState(initial = false)
+    // Only then does a swipe up skip the list following the finger.
+    val swipeUpToSearchBox = searchBoxOnly && settings.swipeUpOpensSearch && settings.appListSearch
 
     // A keystroke on the home screen opens the list already searching for it. Only when there
     // is a search field to type into: without one the query filters a list showing no sign of
@@ -481,6 +489,7 @@ fun HomeRoute(
         onTypedToSearchHandled(taken)
         if (!settings.appListSearch || homeEditMode || bandEditMode) return@LaunchedEffect
         if (!appListVisible) {
+            directSearch = false
             appListVisible = true
             openAnim.snapTo(openDistancePx)
         }
@@ -491,6 +500,8 @@ fun HomeRoute(
 
     fun closeAppList(snap: Boolean = false) {
         appListQuery = ""
+        directSearch = false
+        swipeUpPull = 0f
         scope.launch { openAnim.snapTo(0f) }
         launchClose?.cancel()
         launchClose = null
@@ -799,6 +810,7 @@ fun HomeRoute(
                         }
                     },
                     onOpenCornerSearch = {
+                        directSearch = searchBoxOnly && settings.appListSearch
                         appListVisible = true
                         appListQuery = ""
                         // Opened the whole way, as tapping the edge does. Marking it visible is
@@ -939,6 +951,11 @@ fun HomeRoute(
                         else -> { { runGestureAction(action) } }
                     },
                     onSwipeUpDrag = { total, delta ->
+                        if (swipeUpToSearchBox) {
+                            swipeUpPull = total
+                            return@HomeScreen
+                        }
+                        directSearch = false
                         appListVisible = true
                         scope.launch { openAnim.snapTo(total.coerceAtMost(openDistancePx)) }
                         // Once it is all the way in the finger is usually still moving, so the
@@ -949,6 +966,18 @@ fun HomeRoute(
                         }
                     },
                     onSwipeUpEnd = { velocity ->
+                        if (swipeUpToSearchBox) {
+                            val pulled = swipeUpPull
+                            swipeUpPull = 0f
+                            // Nothing followed the finger, so the pull itself decides.
+                            if (pulled > openDistancePx * 0.25f || velocity < -1200f) {
+                                directSearch = true
+                                appListVisible = true
+                                searchFocusTick++
+                                scope.launch { openAnim.snapTo(openDistancePx) }
+                            }
+                            return@HomeScreen
+                        }
                         scope.launch {
                             val settled = openAnim.value > openDistancePx * 0.4f || velocity < -1200f
                             if (settled) {
@@ -1142,6 +1171,7 @@ fun HomeRoute(
                 showSettingsRow = settings.showSettingsRow,
                 autoKeyboard = autoKeyboard,
                 searchFocusTick = searchFocusTick,
+                searchOnly = directSearch,
                 holdScrollSpeed = settings.holdScrollSpeed,
                 dimOthers = settings.dimOthersScrubbing,
                 markWorkApps = settings.markWorkApps,
@@ -1376,6 +1406,7 @@ fun HomeRoute(
                     listOpen = appListVisible,
                     onDismiss = { closeAppList() },
                     onOpen = {
+                        directSearch = false
                         appListVisible = true
                         // Opened by touching the edge, so there is nothing to animate in.
                         scope.launch { openAnim.snapTo(openDistancePx) }

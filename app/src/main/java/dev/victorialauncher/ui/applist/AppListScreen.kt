@@ -287,6 +287,8 @@ fun AppListScreen(
     autoKeyboard: Boolean,
     /** Bumped when something has asked for the cursor to be in the search box. */
     searchFocusTick: Int,
+    /** True while the overlay was opened straight into search, so no list shows until typing. */
+    searchOnly: Boolean,
     /** Rows a second to walk while a finger rests on a letter. */
     holdScrollSpeed: Int,
     /** Whether the rest of the list fades away while a letter is being scrubbed. */
@@ -349,8 +351,11 @@ fun AppListScreen(
     // The touch zone is there with the letters hidden, so what has to be cleared is its
     // width, never mind whether anything is drawn in it.
     val stripInset = maxOf(STRIP_INSET, edgeZoneWidthDp.dp)
-    val displayModel = remember(model, searchModel, query, searchEnabled, searchNicknames) {
-        if (!searching) {
+    val searchBlank = searchOnly && query.isBlank()
+    val displayModel = remember(model, searchModel, query, searchEnabled, searchOnly, searchNicknames) {
+        if (searchBlank) {
+            model.filtered { false }
+        } else if (!searching) {
             model
         } else {
             val term = query.trim()
@@ -1365,9 +1370,16 @@ fun AppListScreen(
                 Box(
                     // Read in the draw phase on purpose: the scrub fade would otherwise
                     // recompose every visible row on every frame of the 180ms tween.
-                    modifier = Modifier.graphicsLayer {
-                        alpha = if (index in highlightRange) 1f else othersAlpha
-                    },
+                    // With no list behind the search, the results fade in.
+                    modifier = Modifier
+                        .then(
+                            if (!searchOnly) Modifier else Modifier.animateItem(
+                                fadeInSpec = tween(200), placementSpec = null, fadeOutSpec = null,
+                            ),
+                        )
+                        .graphicsLayer {
+                            alpha = if (index in highlightRange) 1f else othersAlpha
+                        },
                 ) {
                 when (row) {
                     is AppListRow.Header -> SectionHeader(row.text, labelSizeSp, contentColor, alignment)
@@ -1438,7 +1450,7 @@ fun AppListScreen(
             // Settings shortcut, pinned after Z. Optional: it is the one row in a list of
             // apps that is not an app, and someone who knows the long press is there has no
             // use for it.
-            if (showSettingsRow) item(key = "settings", contentType = "settings") {
+            if (showSettingsRow && !searchBlank) item(key = "settings", contentType = "settings") {
                 // Set apart from the apps above it: it is the one row here that is not one.
                 Spacer(Modifier.height(SETTINGS_ROW_GAP))
                 Row(
@@ -1501,7 +1513,7 @@ fun AppListScreen(
         }
         }
 
-        if (showAlphabet && !searching) {
+        if (showAlphabet && !searching && !searchBlank) {
             EdgeScrubber(
                 letters = displayModel.letters,
                 scrubY = scrubY,

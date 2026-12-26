@@ -279,6 +279,7 @@ class Prefs(private val context: Context) {
         val RELEASE_TO_LAUNCH = booleanPreferencesKey("release_to_launch")
         val WEB_SEARCH_FALLBACK = booleanPreferencesKey("web_search_fallback")
         val SWIPE_UP_OPENS_SEARCH = booleanPreferencesKey("swipe_up_opens_search")
+        val SEARCH_BOX_ONLY = booleanPreferencesKey("search_box_only")
         val HOLD_SCROLL_SPEED = intPreferencesKey("hold_scroll_speed")
         val ALIGNMENT = stringPreferencesKey("alignment")
         val APPLIST_ALIGNMENT = stringPreferencesKey("applist_alignment")
@@ -951,6 +952,10 @@ class Prefs(private val context: Context) {
     /** Whether swiping up puts the cursor in the search box rather than only opening the list. */
     val swipeUpOpensSearch: Flow<Boolean> =
         data.map { it[Keys.SWIPE_UP_OPENS_SEARCH] ?: false }.distinctUntilChanged()
+
+    /** Whether a search opened by a swipe up or the search button shows no list until typed. */
+    val searchBoxOnly: Flow<Boolean> =
+        data.map { it[Keys.SEARCH_BOX_ONLY] ?: false }.distinctUntilChanged()
 
     /**
      * Whether the private space's apps get a section of their own below the alphabet.
@@ -1784,6 +1789,10 @@ class Prefs(private val context: Context) {
 
     suspend fun setSwipeUpOpensSearch(v: Boolean) {
         context.dataStore.edit { it[Keys.SWIPE_UP_OPENS_SEARCH] = v }
+    }
+
+    suspend fun setSearchBoxOnly(v: Boolean) {
+        context.dataStore.edit { it[Keys.SEARCH_BOX_ONLY] = v }
     }
 
     /**
